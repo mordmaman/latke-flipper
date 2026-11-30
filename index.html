@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Latke Flipper</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3a1f12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Latkes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #3a1f12; --ink: #2a1c4a; --gold: #ffc93c; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 0%, #6b3a1f 0%, var(--bg) 65%) fixed, var(--bg);
+    color: #fff; font-family: Fredoka, system-ui, sans-serif;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  .screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); box-sizing: border-box;
+  }
+  .hidden { display: none !important; }
+  .scroll { overflow-y: auto; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 0 14px 24px; box-sizing: border-box; }
+  h1 {
+    margin: 18px 0 2px; font-size: clamp(42px, 12vw, 70px); line-height: 1; font-weight: 700; text-align: center;
+    color: var(--gold); text-shadow: 3px 4px 0 #2a120a, 0 0 30px rgba(255, 170, 60, 0.45);
+  }
+  .sub { font-size: clamp(16px, 4.3vw, 20px); opacity: 0.92; margin: 6px 0 4px; text-align: center; }
+  .who { font-size: 18px; font-weight: 700; margin: 14px 0 8px; color: var(--gold); }
+  #modes { display: grid; gap: 12px; width: 100%; max-width: 460px; }
+  .mode {
+    display: flex; align-items: center; gap: 12px; text-align: left;
+    background: #fff; color: var(--ink); border: 4px solid #2a120a; border-radius: 22px;
+    padding: 10px 14px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  }
+  .mode:active, .btn:active, .night:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+  .flames { font-size: 20px; width: 56px; text-align: center; line-height: 1.05; flex: none; }
+  .mname { font-size: 21px; font-weight: 700; }
+  .mblurb { font-size: 15px; opacity: 0.85; line-height: 1.2; }
+  .mprog { font-size: 14px; font-weight: 700; color: #9a6a12; margin-top: 2px; }
+  .mode-easy { background: #e7fbe9; } .mode-medium { background: #fff6d8; }
+  .mode-hard { background: #ffe6d6; } .mode-expert { background: #ece3ff; }
+
+  .bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; max-width: 720px; padding: 8px 10px; box-sizing: border-box; flex: none;
+  }
+  .bar .title { font-size: 19px; font-weight: 700; text-align: center; flex: 1; line-height: 1.1; }
+  .iconbtn {
+    flex: none; width: 46px; height: 46px; border-radius: 14px; border: none;
+    background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 22px; font-weight: 700;
+  }
+  .wallet { font-size: 20px; font-weight: 700; color: var(--gold); margin: 2px 0 6px; }
+  #chan { width: min(380px, 92vw); height: calc(min(380px, 92vw) * 0.5); margin: 2px 0 6px; }
+  #nightGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; max-width: 460px; }
+  .night {
+    background: #fff; color: var(--ink); border: 3px solid #2a120a; border-radius: 16px;
+    padding: 8px 2px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35); min-height: 70px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  }
+  .night.done { background: #ffe9a8; }
+  .night.locked { background: #7a5a48; color: #f0dccf; box-shadow: none; cursor: default; }
+  .nnum { font-weight: 700; font-size: 16px; }
+  .nlock { font-size: 12px; line-height: 1.15; text-align: center; }
+  .nstars { font-size: 15px; color: #e0a000; min-height: 17px; letter-spacing: 1px; }
+  .how { font-size: 15px; opacity: 0.88; text-align: center; max-width: 440px; margin: 14px 0 4px; line-height: 1.3; }
+
+  /* Game */
+  .hud { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; padding: 0 12px; box-sizing: border-box; flex: none; font-weight: 700; }
+  .hearts { font-size: 18px; letter-spacing: 1px; white-space: nowrap; }
+  .progress { flex: 1; height: 16px; background: rgba(255, 255, 255, 0.18); border-radius: 9px; overflow: hidden; position: relative; }
+  .progress > div { height: 100%; width: 0; background: var(--gold); border-radius: 9px; transition: width 0.25s; }
+  .progress span { position: absolute; inset: 0; font-size: 12px; line-height: 16px; text-align: center; color: #3a1f12; }
+  .gelt { font-size: 18px; color: var(--gold); white-space: nowrap; }
+  .streakRow { height: 26px; flex: none; font-size: 18px; font-weight: 700; color: #ffb347; display: flex; align-items: center; gap: 6px; }
+  .streakRow.big { color: #ff7b2e; }
+  #kitchenWrap { flex: 1; width: 100%; min-height: 0; position: relative; }
+  #kitchen { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+
+  .btn {
+    font-weight: 700; font-size: 18px; padding: 9px 16px; border-radius: 16px;
+    border: 3px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+  }
+  .btn.gold { background: var(--gold); }
+  .btn.small { font-size: 15px; padding: 6px 10px; border-width: 2px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
+  .btn:disabled { opacity: 0.45; }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(20, 8, 4, 0.62);
+    display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;
+  }
+  .card {
+    background: #fff; color: var(--ink); border: 4px solid #2a120a; border-radius: 26px;
+    padding: 16px 18px 18px; width: 100%; max-width: 420px; box-sizing: border-box; text-align: center;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35); max-height: calc(100dvh - 32px); overflow-y: auto;
+    animation: pop 0.25s ease-out;
+  }
+  @keyframes pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .card h2 { margin: 2px 0 6px; font-size: 28px; color: #c25a00; }
+  .card h3 { margin: 14px 0 6px; font-size: 18px; text-align: left; color: #7a3a10; }
+  .stars { font-size: 38px; letter-spacing: 4px; margin: 2px 0; }
+  .stars .off { color: #e2d9d0; } .stars .on { color: #ffb400; }
+  .story { background: #fff3e2; border-radius: 14px; padding: 10px 12px; margin: 8px 0 12px; font-size: 17px; line-height: 1.3; }
+  .newfood { display: flex; gap: 10px; align-items: center; text-align: left; background: #fff3e2; border-radius: 14px; padding: 8px 10px; margin: 8px 0; font-size: 16px; line-height: 1.25; }
+  .newfood canvas { width: 56px; height: 56px; flex: none; }
+  .small { font-size: 15px; opacity: 0.8; margin: 4px 0 12px; }
+  .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  #ovChan { width: 260px; height: 130px; display: block; margin: 0 auto; }
+  .shopRow { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 0; border-bottom: 1px solid #f0e4da; }
+  .shopRow .sw { width: 40px; height: 40px; border-radius: 12px; flex: none; border: 2px solid #2a120a; }
+  .shopRow .nm { font-weight: 700; font-size: 16px; }
+  .shopRow .ds { font-size: 14px; opacity: 0.8; line-height: 1.2; }
+  .shopRow > div:nth-child(2) { flex: 1; }
+</style>
+</head>
+<body>
+
+<section id="scr-title" class="screen">
+  <div class="scroll">
+    <h1>Latke Flipper</h1>
+    <div class="sub">Flip them when they're golden.<br>Don't let them burn!</div>
+    <div class="who">Who's cooking?</div>
+    <div id="modes"></div>
+    <div style="margin-top:16px"><button class="btn small" id="soundTitle"></button></div>
+  </div>
+</section>
+
+<section id="scr-nights" class="screen hidden">
+  <div class="bar">
+    <button class="iconbtn" id="nightsBack" aria-label="Back">←</button>
+    <div class="title" id="nightsTitle"></div>
+    <div style="width:46px"></div>
+  </div>
+  <div class="scroll">
+    <canvas id="chan"></canvas>
+    <div class="wallet" id="wallet"></div>
+    <div id="nightGrid"></div>
+    <button class="btn gold" id="shopBtn" style="margin-top:16px">🛒 Kitchen shop</button>
+    <div class="how">Tap a pan when its latke turns golden to flip it. Tap again when the other side is golden to serve it.
+      Golden flips in a row build your streak, and a bigger streak earns more gelt.</div>
+  </div>
+</section>
+
+<section id="scr-game" class="screen hidden">
+  <div class="bar">
+    <button class="iconbtn" id="gameBack" aria-label="Back">←</button>
+    <div class="title" id="gTitle"></div>
+    <button class="iconbtn" id="soundGame" aria-label="Sound"></button>
+  </div>
+  <div class="hud">
+    <span class="hearts" id="hHearts"></span>
+    <div class="progress"><div id="hBar"></div><span id="hBarText"></span></div>
+    <span class="gelt" id="hGelt"></span>
+  </div>
+  <div class="streakRow" id="hStreak"></div>
+  <div id="kitchenWrap"><canvas id="kitchen"></canvas></div>
+</section>
+
+<div id="overlay" class="overlay hidden"><div class="card" id="card"></div></div>
+
+<script>
+// @@LOGIC-START
+// ============================================================
+//  CONFIG: the easy things to change
+// ============================================================
+const CONFIG = {
+  firstNight: '2026-12-04',   // date of the first candle. Night N opens on this date + N-1 days
+  unlockAll: false,           // true = every night open (for testing)
+  cookSeconds: 4.2,           // seconds for one side at normal speed
+  goldenStart: 0.72,          // how cooked a side is when it turns golden (1 = fully cooked)
+  smokeGrace: 0.16,           // after golden, how long it smokes before it burns
+  perfectShare: 0.4,          // the middle part of the golden time that counts as Perfect
+  streakStep: 4,              // every 4 golden flips in a row adds 1 to the gelt multiplier
+  maxMultiplier: 5,
+  modes: {
+    easy: {
+      name: 'Little Maccabee', flames: 1, blurb: 'One or two pans, slow cooking and lots of hearts.',
+      pans: [1, 2, 2, 2, 3, 3, 3, 3],          // pans on the stove for nights 1–8
+      target: [8, 10, 10, 12, 12, 14, 14, 16],  // food to serve to finish the night
+      speed: 0.7, window: 0.3, lives: 5, earlyResetsStreak: false, ring: true,
+    },
+    medium: {
+      name: 'Maccabee', flames: 2, blurb: 'More pans and a hotter stove.',
+      pans: [2, 2, 3, 3, 3, 4, 4, 4],
+      target: [10, 12, 14, 14, 16, 18, 18, 22],
+      speed: 0.9, window: 0.24, lives: 4, earlyResetsStreak: false, ring: true,
+    },
+    hard: {
+      name: 'Yehuda HaMaccabi', flames: 3, blurb: 'Up to five pans. Flip too early and you lose your streak.',
+      pans: [2, 3, 3, 4, 4, 4, 5, 5],
+      target: [12, 14, 16, 18, 20, 20, 22, 26],
+      speed: 1.05, window: 0.2, lives: 3, earlyResetsStreak: true, ring: true,
+    },
+    expert: {
+      name: 'Kohen Gadol', flames: 4, blurb: 'Six pans, tiny golden moments, and no timer rings. Watch the colour!',
+      pans: [3, 3, 4, 4, 5, 5, 6, 6],
+      target: [14, 16, 18, 20, 22, 24, 26, 30],
+      speed: 1.2, window: 0.17, lives: 3, earlyResetsStreak: true, ring: false,
+    },
+  },
+  // from = first night it turns up. cook = how slow (2 = twice as long). finish = an extra tap at the end.
+  FOODS: {
+    latke:    { name: 'Potato latkes', from: 1, weight: 10, cook: 1, gelt: 1,
+                line: 'Fried in oil, to remember the little jar of oil that lasted eight days.' },
+    sweet:    { name: 'Sweet potato latkes', from: 2, weight: 4, cook: 1.45, gelt: 2,
+                line: 'These cook slowly. Be patient and they pay 2 gelt.' },
+    cheese:   { name: 'Cheese latkes', from: 3, weight: 4, cook: 0.75, gelt: 2,
+                line: 'These cook fast! We eat dairy on Chanukah to remember brave Yehudit.' },
+    sufgan:   { name: 'Sufganiyot', from: 4, weight: 3, cook: 1.1, gelt: 3, finish: 'jam',
+                line: 'Fry both sides, then tap once more to squirt in the jam.' },
+    bimuelos: { name: 'Bimuelos', from: 5, weight: 3, cook: 0.6, gelt: 3, finish: 'honey',
+                line: 'Sephardi fried puffs. They cook very fast, then tap once more to drizzle the honey.' },
+    golden:   { name: 'Golden latke', from: 6, weight: 0.7, cook: 0.7, gelt: 12,
+                line: 'Rare and quick, and worth 12 gelt!' },
+  },
+  SHOP: {
+    upgrades: [
+      { id: 'castIron', name: 'Cast-iron pans', desc: 'The golden moment lasts longer.', price: 250 },
+      { id: 'lowFlame', name: 'Low flame', desc: 'Food takes longer to burn after it turns golden.', price: 300 },
+      { id: 'blanket', name: 'Fire blanket', desc: 'One extra heart every night.', price: 450 },
+      { id: 'luckyOil', name: 'Lucky oil', desc: 'Golden latkes from night 3, and three times as often.', price: 350 },
+    ],
+    kitchens: [
+      { id: 'tiles', name: 'Blue tiles', price: 0, a: '#dfe9f5', b: '#2f6db5', kind: 'tiles' },
+      { id: 'stone', name: 'Jerusalem stone', price: 150, a: '#eadbc0', b: '#c9b38c', kind: 'stone' },
+      { id: 'stars', name: 'Starry night', price: 150, a: '#1d2554', b: '#ffd76a', kind: 'stars' },
+      { id: 'stripes', name: 'Candy stripes', price: 150, a: '#ffe3ec', b: '#ff8fb1', kind: 'stripes' },
+    ],
+    pans: [
+      { id: 'iron', name: 'Black iron', price: 0, rim: '#2b2b2f', body: '#3d3d44', inner: '#1c1c20' },
+      { id: 'copper', name: 'Copper', price: 120, rim: '#8a4a22', body: '#c8733a', inner: '#5a2e14' },
+      { id: 'enamel', name: 'Blue enamel', price: 120, rim: '#1d3f7a', body: '#3a6fc4', inner: '#20262e' },
+      { id: 'gold', name: 'Solid gold', price: 600, rim: '#9a6a00', body: '#ffc93c', inner: '#4a3510' },
+    ],
+  },
+  NIGHTS: [
+    { title: 'Mattityahu says no', line: "In Modi'in, Mattityahu the Kohen refused to bow to the Greek idol. He called out: whoever is for Hashem, follow me!" },
+    { title: 'The few against the many', line: 'His sons, led by Yehuda HaMaccabi, fought the huge Greek army. Hashem handed the many to the few.' },
+    { title: 'Back to Yerushalayim', line: 'The Maccabees came back to Yerushalayim and found the Beit HaMikdash full of Greek idols.' },
+    { title: 'A new beginning', line: "They cleaned it all out and built a new mizbe'ach. Chanukah means 'dedication'." },
+    { title: 'No pure oil', line: 'The Greeks had made the oil tamei, and the Menorah could only be lit with pure oil.' },
+    { title: 'One small jar', line: "They searched and found one little jar of oil, still sealed with the Kohen Gadol's seal." },
+    { title: 'Eight days', line: 'It held enough oil for one day, but it burned for eight days, until new pure oil was ready.' },
+    { title: 'Eight nights', line: 'So every year we light for eight nights, adding a candle each night, and fry our food in oil to remember the miracle!' },
+  ],
+};
+
+// ============================================================
+//  Cooking logic (no DOM here, so it can be tested in Node)
+// ============================================================
+function foodsFor(night, owned) {
+  return Object.keys(CONFIG.FOODS).filter(k =>
+    CONFIG.FOODS[k].from <= night || (k === 'golden' && owned.luckyOil && night >= 3));
+}
+
+function makeNight(modeKey, night, owned, rnd) {
+  owned = owned || {};
+  const m = CONFIG.modes[modeKey];
+  const lives = m.lives + (owned.blanket ? 1 : 0);
+  const g = {
+    modeKey, night, m, rnd, t: 0,
+    target: m.target[night - 1], served: 0,
+    lives, maxLives: lives,
+    streak: 0, bestStreak: 0, perfects: 0, gelt: 0, burnt: 0,
+    over: false, won: false, events: [],
+    window: m.window * (owned.castIron ? 1.3 : 1),
+    smoke: CONFIG.smokeGrace * (owned.lowFlame ? 1.8 : 1),
+    speed: m.speed * (1 + (night - 1) * 0.035),
+    foods: foodsFor(night, owned),
+    goldenBoost: owned.luckyOil ? 3 : 1,
+    pans: [],
+  };
+  for (let i = 0; i < m.pans[night - 1]; i++) {
+    g.pans.push({ state: 'empty', food: null, side: 0, d: 0, timer: 0.5 + i * 0.9 + rnd() * 0.5, seed: rnd(), flipAt: -9, quality: '' });
+  }
+  return g;
+}
+const multiplier = g => Math.min(CONFIG.maxMultiplier, 1 + Math.floor(g.streak / CONFIG.streakStep));
+const sideTime = (g, food) => CONFIG.cookSeconds * CONFIG.FOODS[food].cook / g.speed;
+const goldenEnd = g => CONFIG.goldenStart + g.window;
+const burnAt = g => goldenEnd(g) + g.smoke;
+
+function pickFood(g) {
+  let total = 0;
+  const w = g.foods.map(k => { const v = CONFIG.FOODS[k].weight * (k === 'golden' ? g.goldenBoost : 1); total += v; return v; });
+  let r = g.rnd() * total;
+  for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return g.foods[i]; }
+  return g.foods[0];
+}
+function emptyPan(g, p, wait) {
+  p.state = 'empty'; p.food = null; p.side = 0; p.d = 0;
+  p.timer = wait !== undefined ? wait : (0.5 + g.rnd() * 1.3) / Math.sqrt(g.speed);
+}
+function serve(g, i, factor, extra) {
+  const p = g.pans[i];
+  const f = CONFIG.FOODS[p.food];
+  const coins = Math.max(1, Math.round(f.gelt * multiplier(g) * factor));
+  g.gelt += coins; g.served++;
+  g.events.push({ type: 'serve', i, food: p.food, coins, extra: !!extra });
+  emptyPan(g, p);
+  if (g.served >= g.target) { g.over = true; g.won = true; g.events.push({ type: 'win' }); }
+}
+
+function step(g, dt) {
+  if (g.over) return;
+  g.t += dt;
+  g.pans.forEach((p, i) => {
+    if (p.state === 'empty') {
+      p.timer -= dt;
+      if (p.timer <= 0) {
+        p.food = pickFood(g); p.side = 0; p.d = 0; p.state = 'cook'; p.seed = g.rnd();
+        g.events.push({ type: 'drop', i });
+      }
+    } else if (p.state === 'cook') {
+      p.d += dt / sideTime(g, p.food);
+      if (p.d >= burnAt(g)) {
+        p.state = 'burnt'; p.timer = 1.4;
+        g.lives--; g.burnt++; g.streak = 0;
+        g.events.push({ type: 'burn', i });
+        if (g.lives <= 0) { g.over = true; g.won = false; g.events.push({ type: 'lose' }); }
+      }
+    } else if (p.state === 'finish') {
+      p.timer -= dt;
+      if (p.timer <= 0) serve(g, i, 0.5, false);   // nobody added the jam: served plain for half
+    } else if (p.state === 'burnt') {
+      p.timer -= dt;
+      if (p.timer <= 0) emptyPan(g, p);
+    }
+  });
+}
+
+function tap(g, i) {
+  if (g.over || i < 0 || i >= g.pans.length) return;
+  const p = g.pans[i];
+  if (p.state === 'finish') { serve(g, i, 1, true); return; }
+  if (p.state === 'burnt') { emptyPan(g, p, 0.35); g.events.push({ type: 'scrape', i }); return; }
+  if (p.state !== 'cook') return;
+  const gs = CONFIG.goldenStart, ge = goldenEnd(g);
+  if (p.d < gs) {
+    if (g.m.earlyResetsStreak) g.streak = 0;
+    g.events.push({ type: 'early', i, reset: g.m.earlyResetsStreak });
+    return;
+  }
+  let q;
+  if (p.d <= ge) {
+    q = Math.abs(p.d - (gs + g.window / 2)) <= g.window * CONFIG.perfectShare / 2 ? 'perfect' : 'good';
+    const before = multiplier(g);
+    g.streak++;
+    g.bestStreak = Math.max(g.bestStreak, g.streak);
+    if (q === 'perfect') { g.perfects++; g.gelt += 1; }
+    if (multiplier(g) > before) g.events.push({ type: 'multi', value: multiplier(g) });
+  } else {
+    q = 'late';
+    g.streak = 0;
+  }
+  p.flipAt = g.t; p.quality = q;
+  g.events.push({ type: 'flip', i, q });
+  if (p.side === 0) { p.side = 1; p.d = 0; return; }
+  const f = CONFIG.FOODS[p.food];
+  if (f.finish) { p.state = 'finish'; p.timer = 4; p.d = gs + g.window / 2; return; }
+  serve(g, i, q === 'late' ? 0.5 : 1, false);
+}
+
+function starsFor(g) {
+  const lost = g.maxLives - g.lives;
+  return lost === 0 ? 3 : lost === 1 ? 2 : 1;
+}
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// @@LOGIC-END
+
+// ============================================================
+//  Saving
+// ============================================================
+const MODE_KEYS = ['easy', 'medium', 'hard', 'expert'];
+const SAVE_KEY = 'latke-flipper-v1';
+let save = loadSave();
+function loadSave() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { s = null; }
+  if (!s || typeof s !== 'object') s = {};
+  if (typeof s.sound !== 'boolean') s.sound = true;
+  if (!s.modes || typeof s.modes !== 'object') s.modes = {};
+  for (const k of MODE_KEYS) {
+    const m = s.modes[k] || {};
+    if (typeof m.gelt !== 'number') m.gelt = 0;
+    if (!Array.isArray(m.nights) || m.nights.length !== 8) m.nights = Array.from({ length: 8 }, () => ({ stars: 0, best: 0 }));
+    if (!m.owned || typeof m.owned !== 'object') m.owned = {};
+    if (!m.seen || typeof m.seen !== 'object') m.seen = {};
+    if (!m.kitchen) m.kitchen = 'tiles';
+    if (!m.pan) m.pan = 'iron';
+    s.modes[k] = m;
+  }
+  return s;
+}
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
+const MS = () => save.modes[modeKey];
+const nightsDone = k => save.modes[k].nights.filter(n => n.stars > 0).length;
+
+// ============================================================
+//  Dates
+// ============================================================
+function isoLocal(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function nightDate(n) {
+  const [y, m, d] = CONFIG.firstNight.split('-').map(Number);
+  return new Date(y, m - 1, d + n - 1);
+}
+const dateLabel = n => nightDate(n).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function nightOpen(k, n) {
+  return n === 1 || CONFIG.unlockAll || save.modes[k].nights[n - 2].stars > 0 || isoLocal(new Date()) >= isoLocal(nightDate(n));
+}
+
+// ============================================================
+//  Sound
+// ============================================================
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, when, slideTo) {
+  if (!save.sound) return;
+  const ac = audio(); if (!ac) return;
+  const t = ac.currentTime + (when || 0);
+  const o = ac.createOscillator(), gn = ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  gn.gain.setValueAtTime(0.0001, t);
+  gn.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.012);
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn); gn.connect(ac.destination);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+let noiseBuf = null;
+function sizzle(dur, vol) {
+  if (!save.sound) return;
+  const ac = audio(); if (!ac) return;
+  if (!noiseBuf) {
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
+  src.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 2500;
+  const t = ac.currentTime;
+  gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(gn); gn.connect(ac.destination);
+  src.start(t); src.stop(t + dur);
+}
+function sfx(name, x) {
+  switch (name) {
+    case 'click': tone(660, 0.06, 'triangle', 0.08); break;
+    case 'drop': sizzle(0.35, 0.05); break;
+    case 'flip': tone(300, 0.12, 'triangle', 0.1, 0, 620); sizzle(0.25, 0.04); break;
+    case 'perfect': tone(1046, 0.18, 'triangle', 0.08, 0.05); tone(1568, 0.25, 'triangle', 0.06, 0.12); break;
+    case 'early': tone(220, 0.1, 'square', 0.04); break;
+    case 'coin': tone(1320, 0.08, 'square', 0.04); tone(1760, 0.14, 'square', 0.035, 0.06); break;
+    case 'jam': tone(500, 0.2, 'sine', 0.1, 0, 180); break;
+    case 'burn': tone(160, 0.45, 'sawtooth', 0.06, 0, 80); sizzle(0.6, 0.06); break;
+    case 'multi': [660, 880, 1100, 1320].slice(0, Math.min(4, x)).forEach((f, k) => tone(f, 0.16, 'triangle', 0.08, k * 0.07)); break;
+    case 'win': [392, 523, 659, 784, 659, 784, 1047].forEach((f, k) => tone(f, 0.32, 'triangle', 0.1, k * 0.13)); break;
+    case 'lose': [440, 392, 330, 262].forEach((f, k) => tone(f, 0.3, 'triangle', 0.09, k * 0.16)); break;
+    case 'buy': [784, 988, 1319].forEach((f, k) => tone(f, 0.18, 'triangle', 0.08, k * 0.08)); break;
+  }
+}
+document.addEventListener('pointerdown', () => audio(), { once: true });
+
+// ============================================================
+//  Screens
+// ============================================================
+const $ = s => document.querySelector(s);
+let current = 'scr-title';
+let modeKey = MODE_KEYS.includes(save.lastMode) ? save.lastMode : 'easy';
+let G = null, paused = true, ovChan = null, chanLit = 0;
+let floats = [], flyers = [], smokePuffs = [], layout = null;
+
+function show(id) {
+  for (const s of document.querySelectorAll('.screen')) s.classList.toggle('hidden', s.id !== id);
+  current = id;
+}
+function showOverlay(html) { $('#card').innerHTML = html; $('#overlay').classList.remove('hidden'); }
+function hideOverlay() { $('#overlay').classList.add('hidden'); ovChan = null; }
+
+function refreshSound() {
+  $('#soundGame').textContent = save.sound ? '🔊' : '🔈';
+  $('#soundTitle').textContent = save.sound ? '🔊 Sound on' : '🔈 Sound off';
+}
+function toggleSound() { save.sound = !save.sound; persist(); refreshSound(); sfx('click'); }
+
+function renderTitle() {
+  const list = $('#modes');
+  list.innerHTML = '';
+  for (const k of MODE_KEYS) {
+    const m = CONFIG.modes[k];
+    const b = document.createElement('button');
+    b.className = 'mode mode-' + k;
+    b.innerHTML = `<div class="flames">${'🔥'.repeat(m.flames)}</div>
+      <div><div class="mname">${m.name}</div><div class="mblurb">${m.blurb}</div>
+      <div class="mprog">${nightsDone(k)}/8 nights · 🪙 ${save.modes[k].gelt}</div></div>`;
+    b.onclick = () => { sfx('click'); openMode(k); };
+    list.appendChild(b);
+  }
+}
+function openMode(k) {
+  modeKey = k; save.lastMode = k; persist();
+  renderNights(); show('scr-nights'); sizeCanvas($('#chan'));
+}
+function renderNights() {
+  const ms = MS();
+  $('#nightsTitle').textContent = CONFIG.modes[modeKey].name;
+  $('#wallet').textContent = `🪙 ${ms.gelt} gelt`;
+  const grid = $('#nightGrid');
+  grid.innerHTML = '';
+  for (let n = 1; n <= 8; n++) {
+    const rec = ms.nights[n - 1], open = nightOpen(modeKey, n);
+    const b = document.createElement('button');
+    b.className = 'night' + (rec.stars ? ' done' : '') + (open ? '' : ' locked');
+    if (open) {
+      b.innerHTML = `<div class="nnum">Night ${n}</div><div class="nstars">${'★'.repeat(rec.stars)}${'☆'.repeat(3 - rec.stars)}</div>`;
+      b.onclick = () => { sfx('click'); startNight(n); };
+    } else {
+      b.innerHTML = `<div class="nnum">Night ${n}</div><div class="nlock">🔒<br>${dateLabel(n)}</div>`;
+    }
+    grid.appendChild(b);
+  }
+  chanLit = nightsDone(modeKey);
+}
+
+// ---------- Shop ----------
+function swatch(kind, item) {
+  if (kind === 'kitchens') return `background:linear-gradient(135deg, ${item.a} 50%, ${item.b} 50%)`;
+  if (kind === 'pans') return `background:${item.body};border-color:${item.rim}`;
+  return 'background:#ffe9a8';
+}
+const UP_ICON = { castIron: '🍳', lowFlame: '🔥', blanket: '❤️', luckyOil: '🏺' };
+function openShop() {
+  const ms = MS();
+  const row = (kind, it) => {
+    const own = it.price === 0 || ms.owned[it.id];
+    let btn;
+    if (kind === 'upgrades') btn = own ? '<button class="btn small" disabled>Owned</button>' : `<button class="btn small gold" data-buy="${it.id}" ${ms.gelt < it.price ? 'disabled' : ''}>🪙 ${it.price}</button>`;
+    else {
+      const using = (kind === 'kitchens' ? ms.kitchen : ms.pan) === it.id;
+      btn = using ? '<button class="btn small" disabled>In use</button>'
+        : own ? `<button class="btn small" data-use="${kind}:${it.id}">Use</button>`
+        : `<button class="btn small gold" data-buy="${it.id}" ${ms.gelt < it.price ? 'disabled' : ''}>🪙 ${it.price}</button>`;
+    }
+    const icon = kind === 'upgrades' ? `<div class="sw" style="display:flex;align-items:center;justify-content:center;font-size:22px;background:#fff3e2">${UP_ICON[it.id]}</div>` : `<div class="sw" style="${swatch(kind, it)}"></div>`;
+    return `<div class="shopRow">${icon}<div><div class="nm">${it.name}</div>${it.desc ? `<div class="ds">${it.desc}</div>` : ''}</div>${btn}</div>`;
+  };
+  showOverlay(`<h2>Kitchen shop</h2><div class="wallet" style="color:#c27a00">🪙 ${ms.gelt} gelt</div>
+    <h3>Upgrades</h3>${CONFIG.SHOP.upgrades.map(it => row('upgrades', it)).join('')}
+    <h3>Kitchens</h3>${CONFIG.SHOP.kitchens.map(it => row('kitchens', it)).join('')}
+    <h3>Pans</h3>${CONFIG.SHOP.pans.map(it => row('pans', it)).join('')}
+    <div class="btns"><button class="btn gold" id="shopDone">Done</button></div>`);
+  for (const b of document.querySelectorAll('[data-buy]')) b.onclick = () => buy(b.dataset.buy);
+  for (const b of document.querySelectorAll('[data-use]')) b.onclick = () => {
+    const [kind, id] = b.dataset.use.split(':');
+    if (kind === 'kitchens') ms.kitchen = id; else ms.pan = id;
+    persist(); sfx('click'); openShop();
+  };
+  $('#shopDone').onclick = () => { sfx('click'); hideOverlay(); renderNights(); };
+}
+function buy(id) {
+  const ms = MS();
+  const all = [...CONFIG.SHOP.upgrades, ...CONFIG.SHOP.kitchens, ...CONFIG.SHOP.pans];
+  const it = all.find(x => x.id === id);
+  if (!it || ms.owned[id] || ms.gelt < it.price) return;
+  ms.gelt -= it.price; ms.owned[id] = true;
+  if (CONFIG.SHOP.kitchens.includes(it)) ms.kitchen = id;
+  if (CONFIG.SHOP.pans.includes(it)) ms.pan = id;
+  persist(); sfx('buy'); openShop();
+}
+
+// ---------- Playing ----------
+function startNight(n) {
+  const ms = MS();
+  G = makeNight(modeKey, n, ms.owned, Math.random);
+  floats = []; flyers = []; smokePuffs = [];
+  paused = true;
+  show('scr-game');
+  layoutKitchen();
+  updateHud();
+  const fresh = G.foods.filter(k => !ms.seen[k]);
+  const newHtml = fresh.map(k => `<div class="newfood"><canvas data-food="${k}"></canvas><div><b>${CONFIG.FOODS[k].name}</b><br>${CONFIG.FOODS[k].line}</div></div>`).join('');
+  showOverlay(`<h2>Night ${n}</h2>
+    <div class="small" style="opacity:1;font-size:17px">Serve <b>${G.target}</b> on <b>${G.pans.length}</b> pan${G.pans.length > 1 ? 's' : ''}.<br>${'❤️'.repeat(G.lives)}</div>
+    ${fresh.length ? '<div style="font-weight:700;margin-top:6px">New tonight:</div>' + newHtml : ''}
+    <div class="btns"><button class="btn gold" id="goBtn">Start cooking!</button></div>`);
+  for (const c of document.querySelectorAll('canvas[data-food]')) drawFoodIcon(c, c.dataset.food);
+  $('#goBtn').onclick = () => {
+    for (const k of fresh) ms.seen[k] = true;
+    persist(); sfx('click'); hideOverlay(); paused = false; lastT = performance.now();
+  };
+}
+function backToNights() {
+  hideOverlay(); G = null; paused = true;
+  renderNights(); show('scr-nights'); sizeCanvas($('#chan'));
+}
+
+function updateHud() {
+  if (!G) return;
+  $('#gTitle').textContent = `Night ${G.night}`;
+  $('#hHearts').textContent = '❤️'.repeat(Math.max(0, G.lives)) + '🖤'.repeat(Math.max(0, G.maxLives - G.lives));
+  $('#hBar').style.width = Math.min(100, 100 * G.served / G.target) + '%';
+  $('#hBarText').textContent = `${G.served} / ${G.target}`;
+  $('#hGelt').textContent = `🪙 ${G.gelt}`;
+  const mult = multiplier(G);
+  const st = $('#hStreak');
+  st.textContent = G.streak > 0 ? `🔥 Streak ${G.streak}${mult > 1 ? `  ·  gelt ×${mult}` : ''}` : '';
+  st.classList.toggle('big', mult >= 3);
+}
+
+function handleEvents() {
+  for (const e of G.events) {
+    const pos = e.i !== undefined ? panPos(e.i) : null;
+    switch (e.type) {
+      case 'drop': sfx('drop'); break;
+      case 'flip':
+        sfx('flip');
+        if (e.q === 'perfect') { sfx('perfect'); addFloat('Perfect! +1', pos, '#ffe066'); }
+        else if (e.q === 'good') addFloat('Golden!', pos, '#ffd08a');
+        else addFloat('Too brown', pos, '#ffb0a0');
+        break;
+      case 'early': sfx('early'); addFloat(e.reset ? 'Too early! Streak lost' : 'Not yet!', pos, '#ffffff'); break;
+      case 'multi': sfx('multi', e.value); addFloat(`Gelt ×${e.value}!`, { x: layout.w / 2, y: layout.h * 0.12, r: 0 }, '#ff9a3c', 1.6); break;
+      case 'serve':
+        sfx(e.extra ? 'jam' : 'coin'); if (e.extra) setTimeout(() => sfx('coin'), 120);
+        flyers.push({ food: e.food, from: pos, t0: performance.now(), extra: e.extra });
+        addFloat(`+${e.coins} 🪙`, pos, '#ffc93c', 1, pos ? pos.r * 1.5 : 0);
+        break;
+      case 'burn': sfx('burn'); addFloat('Burnt!', pos, '#ff6b5b'); break;
+      case 'scrape': sfx('click'); break;
+      case 'win': setTimeout(() => endNight(true), 700); break;
+      case 'lose': setTimeout(() => endNight(false), 900); break;
+    }
+  }
+  if (G.events.length) updateHud();
+  G.events.length = 0;
+}
+function addFloat(text, pos, color, size, drop) {
+  if (!pos) return;
+  floats.push({ text, x: pos.x, y: pos.y - pos.r * 0.7 + (drop || 0), t0: performance.now(), color, size: size || 1 });
+}
+
+function endNight(won) {
+  paused = true;
+  const ms = MS(), n = G.night;
+  ms.gelt += G.gelt;
+  if (won) {
+    const stars = starsFor(G);
+    const rec = ms.nights[n - 1];
+    rec.stars = Math.max(rec.stars, stars);
+    rec.best = Math.max(rec.best, G.gelt);
+    persist();
+    const story = CONFIG.NIGHTS[n - 1];
+    const nextOpen = n < 8 && nightOpen(modeKey, n + 1);
+    showOverlay(`<canvas id="ovChan"></canvas><h2>Night ${n} done!</h2>
+      <div class="stars">${[1, 2, 3].map(k => `<span class="${k <= stars ? 'on' : 'off'}">★</span>`).join('')}</div>
+      <div class="small">🪙 ${G.gelt} gelt · ${G.perfects} perfect flips · best streak ${G.bestStreak}</div>
+      <div class="story"><b>${story.title}.</b> ${story.line}</div>
+      <div class="btns"><button class="btn" id="ovBack">Nights</button>
+      ${nextOpen ? '<button class="btn gold" id="ovNext">Next night</button>' : '<button class="btn gold" id="ovShop">🛒 Shop</button>'}</div>`);
+    sizeCanvas($('#ovChan'));
+    ovChan = { lit: n, start: performance.now() };
+    sfx('win');
+    if (nextOpen) $('#ovNext').onclick = () => { sfx('click'); startNight(n + 1); };
+    else $('#ovShop').onclick = () => { sfx('click'); backToNights(); openShop(); };
+  } else {
+    persist();
+    sfx('lose');
+    showOverlay(`<h2>Too much smoke!</h2>
+      <div class="story">The kitchen filled with smoke after ${G.served} of ${G.target}. You still keep the 🪙 ${G.gelt} gelt you made.</div>
+      <div class="small">Tip: flip the food that has been cooking longest first.</div>
+      <div class="btns"><button class="btn" id="ovBack">Nights</button><button class="btn gold" id="ovAgain">Try again</button></div>`);
+    $('#ovAgain').onclick = () => { sfx('click'); startNight(n); };
+  }
+  $('#ovBack').onclick = () => { sfx('click'); backToNights(); };
+}
+
+// ============================================================
+//  Drawing
+// ============================================================
+function sizeCanvas(c) {
+  const r = c.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  c._w = r.width; c._h = r.height; c._dpr = dpr;
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function layoutKitchen() {
+  const c = $('#kitchen');
+  sizeCanvas(c);
+  const w = c._w, h = c._h;
+  const plateH = Math.min(110, h * 0.2);
+  const stove = { x: 10, y: 6, w: w - 20, h: h - plateH - 14 };
+  const n = G ? G.pans.length : 1;
+  const cols = n === 1 ? 1 : (n >= 5 && w > h * 0.9) ? 3 : 2;
+  const rows = Math.ceil(n / cols);
+  const cw = stove.w / cols, rh = stove.h / rows;
+  const r = Math.min(cw * 0.36, rh * 0.38, 120);
+  const pans = [];
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), col = i - row * cols;
+    const rowW = inRow * cw, x0 = stove.x + (stove.w - rowW) / 2;
+    pans.push({ x: x0 + cw * (col + 0.5) - r * 0.18, y: stove.y + rh * (row + 0.5), r });
+  }
+  layout = { w, h, stove, pans, plate: { x: w / 2, y: h - plateH / 2 - 4, r: Math.min(90, w * 0.24) } };
+}
+const panPos = i => layout && layout.pans[i];
+
+function lerpColor(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+}
+// doneness to colour, through the food's own palette
+const PALETTES = {
+  latke:    ['#f4e3ae', '#e8b347', '#b8702a', '#3b2616'],
+  sweet:    ['#f7b680', '#e2832f', '#a9561e', '#3b2214'],
+  cheese:   ['#fff4d8', '#efc56a', '#bf7c34', '#3b2616'],
+  sufgan:   ['#f6e0b3', '#e6a24a', '#a8622a', '#3b2616'],
+  bimuelos: ['#f8e7bf', '#eab454', '#b4702c', '#3b2616'],
+  golden:   ['#fff2a8', '#ffd23c', '#e6a400', '#4a3510'],
+};
+function foodColor(food, d, g) {
+  const pal = PALETTES[food], gs = CONFIG.goldenStart;
+  const ge = g ? goldenEnd(g) : gs + 0.2, bt = g ? burnAt(g) : ge + 0.16;
+  if (d < gs) return lerpColor(pal[0], pal[1], Math.pow(d / gs, 1.6));
+  if (d < ge) return lerpColor(pal[1], pal[2], ((d - gs) / (ge - gs)) * 0.45);
+  return lerpColor(pal[2], pal[3], Math.min(1, (d - ge) / (bt - ge)));
+}
+
+function drawFood(ctx, food, x, y, s, color, seed, extra) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineWidth = Math.max(1.5, s * 0.06);
+  ctx.strokeStyle = 'rgba(60,30,10,0.55)';
+  const rnd = mulberry32(Math.floor(seed * 1e9));
+  if (food === 'latke' || food === 'sweet' || food === 'golden') {
+    ctx.beginPath();
+    const pts = 16;
+    for (let k = 0; k <= pts; k++) {
+      const a = (k / pts) * Math.PI * 2, rr = s * (0.9 + (k % pts === 0 ? 0 : rnd() * 0.16 - 0.06));
+      const px = Math.cos(a) * rr, py = Math.sin(a) * rr * 0.88;
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,45,10,0.35)'; ctx.lineWidth = Math.max(1, s * 0.05);
+    for (let k = 0; k < 9; k++) {
+      const a = rnd() * Math.PI * 2, d0 = rnd() * s * 0.6, len = s * (0.2 + rnd() * 0.2), b = rnd() * Math.PI;
+      const px = Math.cos(a) * d0, py = Math.sin(a) * d0 * 0.88;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(b) * len, py + Math.sin(b) * len); ctx.stroke();
+    }
+    if (food === 'golden') {
+      ctx.fillStyle = '#fffbe0';
+      for (let k = 0; k < 3; k++) {
+        const t = performance.now() / 300 + k * 2.1, sx = Math.cos(k * 2.3) * s * 0.45, sy = Math.sin(k * 2.3) * s * 0.4, ss = s * 0.12 * (0.6 + 0.4 * Math.sin(t));
+        ctx.beginPath(); ctx.moveTo(sx, sy - ss * 2); ctx.lineTo(sx + ss * 0.5, sy); ctx.lineTo(sx, sy + ss * 2); ctx.lineTo(sx - ss * 0.5, sy); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(sx - ss * 2, sy); ctx.lineTo(sx, sy + ss * 0.5); ctx.lineTo(sx + ss * 2, sy); ctx.lineTo(sx, sy - ss * 0.5); ctx.closePath(); ctx.fill();
+      }
+    }
+  } else if (food === 'cheese') {
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.85, s * 0.78, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.ellipse(-s * 0.25, -s * 0.25, s * 0.28, s * 0.16, -0.5, 0, Math.PI * 2); ctx.fill();
+  } else if (food === 'sufgan') {
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.8, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,210,0.7)'; ctx.lineWidth = s * 0.12;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.8, 0.2, Math.PI - 0.2); ctx.stroke();
+    if (extra) {
+      ctx.fillStyle = '#c4122f'; ctx.beginPath(); ctx.arc(0, -s * 0.05, s * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      for (let k = 0; k < 14; k++) { const a = rnd() * 6.28, dd = rnd() * s * 0.65; ctx.fillRect(Math.cos(a) * dd, Math.sin(a) * dd, s * 0.06, s * 0.06); }
+    }
+  } else if (food === 'bimuelos') {
+    const balls = [[-0.38, 0.12], [0.38, 0.12], [0, -0.34]];
+    for (const [bx, by] of balls) {
+      ctx.beginPath(); ctx.arc(bx * s, by * s, s * 0.42, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); ctx.stroke();
+    }
+    if (extra) {
+      ctx.strokeStyle = 'rgba(214,140,10,0.9)'; ctx.lineWidth = s * 0.1; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.7, -s * 0.1); ctx.quadraticCurveTo(-s * 0.2, -s * 0.6, s * 0.2, -s * 0.05); ctx.quadraticCurveTo(s * 0.5, s * 0.3, s * 0.7, -s * 0.1); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawFoodIcon(c, food) {
+  sizeCanvas(c);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+  drawFood(ctx, food, c._w / 2, c._h / 2, c._w * 0.4, foodColor(food, CONFIG.goldenStart + 0.06), 0.37, !!CONFIG.FOODS[food].finish);
+}
+
+function drawBackdrop(ctx, w, h) {
+  const k = CONFIG.SHOP.kitchens.find(x => x.id === MS().kitchen) || CONFIG.SHOP.kitchens[0];
+  ctx.fillStyle = k.a; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = k.b;
+  if (k.kind === 'tiles') {
+    const s = 34;
+    for (let y = 0; y < h; y += s) for (let x = ((y / s) % 2) * s; x < w; x += s * 2) ctx.fillRect(x + 2, y + 2, s - 4, s - 4);
+  } else if (k.kind === 'stone') {
+    const s = 40;
+    ctx.strokeStyle = k.b; ctx.lineWidth = 3;
+    for (let y = 0; y < h; y += s * 0.6) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      for (let x = ((y / (s * 0.6)) % 2) * s / 2; x < w; x += s) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + s * 0.6); ctx.stroke(); }
+    }
+  } else if (k.kind === 'stars') {
+    const r = mulberry32(7);
+    for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, s = 1 + r() * 2.5; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(performance.now() / 600 + i); ctx.fillRect(x, y, s, s); }
+    ctx.globalAlpha = 1;
+  } else if (k.kind === 'stripes') {
+    for (let x = -h; x < w; x += 44) { ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(x + h, 0); ctx.lineTo(x + h + 20, 0); ctx.lineTo(x + 20, h); ctx.closePath(); ctx.fill(); }
+  }
+}
+
+function drawPan(ctx, p, x, y, r, now, g) {
+  const ps = CONFIG.SHOP.pans.find(q => q.id === MS().pan) || CONFIG.SHOP.pans[0];
+  const cooking = p.state === 'cook';
+  // burner glow
+  if (cooking || p.state === 'finish') {
+    ctx.fillStyle = 'rgba(255,110,30,0.28)';
+    ctx.beginPath(); ctx.arc(x, y, r * 1.1 + Math.sin(now / 120 + x) * 1.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // handle
+  ctx.fillStyle = ps.rim;
+  roundRect(ctx, x + r * 0.85, y - r * 0.11, r * 0.75, r * 0.22, r * 0.1); ctx.fill();
+  ctx.fillStyle = '#5a3a22';
+  roundRect(ctx, x + r * 1.2, y - r * 0.1, r * 0.42, r * 0.2, r * 0.09); ctx.fill();
+  // pan
+  ctx.fillStyle = ps.rim; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = ps.body; ctx.beginPath(); ctx.arc(x, y, r * 0.93, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = ps.inner; ctx.beginPath(); ctx.arc(x, y, r * 0.84, 0, Math.PI * 2); ctx.fill();
+  if (cooking || p.state === 'finish') {
+    ctx.fillStyle = 'rgba(255,210,90,0.16)';
+    ctx.beginPath(); ctx.ellipse(x - r * 0.2, y - r * 0.25, r * 0.4, r * 0.18, -0.5, 0, Math.PI * 2); ctx.fill();
+    // bubbles in the oil
+    ctx.fillStyle = 'rgba(255,240,200,0.45)';
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.3 + p.seed * 6, rr = r * (0.62 + 0.15 * Math.sin(now / 200 + k)), ss = r * 0.03 * (1 + Math.sin(now / 90 + k * 2));
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, Math.max(0.5, ss), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // timer ring
+  if (cooking && g.m.ring) {
+    const gs = CONFIG.goldenStart, ge = goldenEnd(g), bt = burnAt(g);
+    const A0 = -Math.PI / 2, frac = v => A0 + (v / bt) * Math.PI * 2;
+    ctx.lineWidth = Math.max(4, r * 0.08); ctx.lineCap = 'butt';
+    const arc = (a, b, col) => { ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(x, y, r * 1.08, frac(a), frac(b)); ctx.stroke(); };
+    arc(0, gs, 'rgba(255,255,255,0.22)');
+    arc(gs, ge, 'rgba(120,220,90,0.55)');
+    arc(ge, bt, 'rgba(255,80,60,0.45)');
+    const inGold = p.d >= gs && p.d <= ge;
+    const col = p.d < gs ? '#ffffff' : inGold ? '#7cf05a' : '#ff5a4a';
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(5, r * 0.11);
+    ctx.beginPath(); ctx.arc(x, y, r * 1.08, A0, frac(Math.min(p.d, bt))); ctx.stroke();
+    if (inGold) {
+      ctx.strokeStyle = `rgba(124,240,90,${0.4 + 0.4 * Math.sin(now / 90)})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.2, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  // food
+  if (p.state === 'cook' || p.state === 'finish' || p.state === 'burnt') {
+    const s = r * 0.6;
+    let fy = y, sy = 1;
+    const ft = (g.t - p.flipAt) / 0.32;
+    if (ft >= 0 && ft < 1) { fy = y - r * 0.7 * Math.sin(Math.PI * ft); sy = Math.max(0.08, Math.abs(Math.cos(Math.PI * ft))); }
+    const color = p.state === 'burnt' ? '#2a1c12' : p.state === 'finish' ? foodColor(p.food, CONFIG.goldenStart + g.window / 2, g) : foodColor(p.food, p.d, g);
+    ctx.save(); ctx.translate(x, fy); ctx.scale(1, sy);
+    drawFood(ctx, p.food, 0, 0, s, color, p.seed, false);
+    ctx.restore();
+    if (p.state === 'finish') {
+      const label = CONFIG.FOODS[p.food].finish === 'jam' ? 'Tap for jam!' : 'Tap for honey!';
+      ctx.font = `700 ${Math.max(13, r * 0.2)}px Fredoka, system-ui`; ctx.textAlign = 'center';
+      ctx.lineWidth = 4; ctx.strokeStyle = '#3a1f12'; ctx.strokeText(label, x, y + r * 1.32);
+      ctx.fillStyle = '#ffd36b'; ctx.fillText(label, x, y + r * 1.32);
+      ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -now / 40;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.12, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // smoke when overdone or burnt
+    const smoky = p.state === 'burnt' || (p.state === 'cook' && p.d > goldenEnd(g));
+    if (smoky && Math.random() < 0.25) smokePuffs.push({ x: x + (Math.random() - 0.5) * r * 0.8, y: y - r * 0.2, t0: now, s: r * (0.18 + Math.random() * 0.15), dark: p.state === 'burnt' });
+  }
+}
+
+function drawPlate(ctx, now) {
+  const { x, y, r } = layout.plate;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.14, r, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fbfbf7'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#3a6fc4'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, r * 0.86, r * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
+  const stack = Math.min(G.served, 10);
+  for (let k = 0; k < stack; k++) {
+    ctx.fillStyle = k % 2 ? '#c7802e' : '#dc9a3e';
+    ctx.beginPath(); ctx.ellipse(x + Math.sin(k * 1.7) * 3, y - 4 - k * 5, r * 0.5, r * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(80,40,10,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+}
+
+function drawKitchen(now) {
+  const c = $('#kitchen'), ctx = c.getContext('2d');
+  ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+  const { w, h, stove } = layout;
+  drawBackdrop(ctx, w, h);
+  // stove top
+  ctx.fillStyle = '#2a2a30'; roundRect(ctx, stove.x, stove.y, stove.w, stove.h, 22); ctx.fill();
+  ctx.strokeStyle = '#4a4a55'; ctx.lineWidth = 3; ctx.stroke();
+  G.pans.forEach((p, i) => {
+    const q = layout.pans[i];
+    ctx.strokeStyle = '#4a4a55'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(q.x, q.y, q.r * 0.9, 0, Math.PI * 2); ctx.stroke();
+  });
+  G.pans.forEach((p, i) => { const q = layout.pans[i]; drawPan(ctx, p, q.x, q.y, q.r, now, G); });
+  drawPlate(ctx, now);
+  // smoke
+  smokePuffs = smokePuffs.filter(s => now - s.t0 < 1200);
+  for (const s of smokePuffs) {
+    const a = (now - s.t0) / 1200;
+    ctx.fillStyle = s.dark ? `rgba(40,40,40,${0.5 * (1 - a)})` : `rgba(200,200,200,${0.4 * (1 - a)})`;
+    ctx.beginPath(); ctx.arc(s.x + Math.sin(a * 6) * 6, s.y - a * 70, s.s * (1 + a), 0, Math.PI * 2); ctx.fill();
+  }
+  // food flying to the plate
+  flyers = flyers.filter(f => now - f.t0 < 450);
+  for (const f of flyers) {
+    const t = (now - f.t0) / 450, P = layout.plate;
+    const x = f.from.x + (P.x - f.from.x) * t, y = f.from.y + (P.y - 20 - f.from.y) * t - Math.sin(Math.PI * t) * 60;
+    drawFood(ctx, f.food, x, y, f.from.r * 0.6 * (1 - t * 0.4), foodColor(f.food, CONFIG.goldenStart + G.window / 2, G), 0.5, f.extra);
+  }
+  // floating words
+  floats = floats.filter(f => now - f.t0 < 1000 * f.size);
+  ctx.textAlign = 'center';
+  for (const f of floats) {
+    const a = (now - f.t0) / (1000 * f.size);
+    ctx.globalAlpha = 1 - a * a;
+    ctx.font = `700 ${Math.round(18 * f.size + 4)}px Fredoka, system-ui`;
+    ctx.lineWidth = 5; ctx.strokeStyle = '#2a120a'; ctx.strokeText(f.text, f.x, f.y - a * 40);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - a * 40);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawFlame(ctx, x, y, s, t, seed) {
+  const f = 1 + 0.1 * Math.sin(t / 90 + seed) + 0.06 * Math.sin(t / 37 + seed * 2.3);
+  ctx.save(); ctx.translate(x, y);
+  const gr = ctx.createRadialGradient(0, -s * 0.5, 0, 0, -s * 0.5, s * 2.6);
+  gr.addColorStop(0, 'rgba(255,200,80,0.45)'); gr.addColorStop(1, 'rgba(255,200,80,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -s * 0.5, s * 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.scale(1 + 0.04 * Math.sin(t / 60 + seed), f);
+  ctx.beginPath(); ctx.moveTo(0, -s * 1.7); ctx.quadraticCurveTo(s * 0.95, -s * 0.2, 0, s * 0.45); ctx.quadraticCurveTo(-s * 0.95, -s * 0.2, 0, -s * 1.7);
+  ctx.fillStyle = '#ff9f1c'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -s * 0.9); ctx.quadraticCurveTo(s * 0.5, -s * 0.05, 0, s * 0.32); ctx.quadraticCurveTo(-s * 0.5, -s * 0.05, 0, -s * 0.9);
+  ctx.fillStyle = '#fff3b0'; ctx.fill();
+  ctx.restore();
+}
+function drawChanukiah(c, isLit, t) {
+  if (!c || !c._w) return;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(c._dpr, 0, 0, c._dpr, 0, 0);
+  const W = c._w, H = c._h;
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, sp = W / 10.5, barY = H * 0.62, metal = '#d9a83a', dark = '#8a6418';
+  ctx.fillStyle = metal; ctx.strokeStyle = dark; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - W * 0.16, H * 0.97); ctx.lineTo(cx + W * 0.16, H * 0.97); ctx.lineTo(cx + W * 0.05, H * 0.86); ctx.lineTo(cx - W * 0.05, H * 0.86); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillRect(cx - W * 0.018, barY, W * 0.036, H * 0.26);
+  roundRect(ctx, cx - sp * 4.3, barY, sp * 8.6, H * 0.06, H * 0.03); ctx.fill(); ctx.stroke();
+  ctx.fillRect(cx - W * 0.018, barY - H * 0.16, W * 0.036, H * 0.16);
+  const candle = (x, top, lit, seed) => {
+    const cw = sp * 0.34, ch = H * 0.16;
+    ctx.fillStyle = metal; roundRect(ctx, x - cw * 0.9, top + ch - 2, cw * 1.8, H * 0.05, 3); ctx.fill();
+    ctx.fillStyle = '#eef0ff'; ctx.strokeStyle = '#9aa0c8'; ctx.lineWidth = 1;
+    roundRect(ctx, x - cw / 2, top, cw, ch, 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top - 3); ctx.stroke();
+    if (lit) drawFlame(ctx, x, top - 5, sp * 0.16, t, seed);
+  };
+  [-4, -3, -2, -1, 1, 2, 3, 4].map(k => cx + k * sp).forEach((x, i) => candle(x, barY - H * 0.2, isLit(i), i));
+  candle(cx, barY - H * 0.36, true, 9);
+}
+
+// ============================================================
+//  Main loop
+// ============================================================
+let lastT = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  if (current === 'scr-game' && G && layout) {
+    if (!paused) { step(G, dt); handleEvents(); }
+    drawKitchen(now);
+  }
+  if (current === 'scr-nights') drawChanukiah($('#chan'), i => i >= 8 - chanLit, now);
+  if (ovChan) {
+    const shown = Math.min(ovChan.lit, Math.floor((now - ovChan.start) / 380)), first = 8 - ovChan.lit;
+    drawChanukiah($('#ovChan'), i => i >= first && i < first + shown, now);
+  }
+}
+
+$('#kitchen').addEventListener('pointerdown', e => {
+  if (!G || paused || !layout) return;
+  e.preventDefault();
+  const r = $('#kitchen').getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = -1, bd = Infinity;
+  layout.pans.forEach((q, i) => {
+    const d = Math.hypot(x - q.x, y - q.y);
+    if (d < q.r * 1.35 && d < bd) { bd = d; best = i; }
+  });
+  if (best >= 0) { tap(G, best); handleEvents(); }
+});
+$('#gameBack').onclick = () => { sfx('click'); backToNights(); };
+$('#nightsBack').onclick = () => { sfx('click'); renderTitle(); show('scr-title'); };
+$('#shopBtn').onclick = () => { sfx('click'); openShop(); };
+$('#soundGame').onclick = toggleSound;
+$('#soundTitle').onclick = toggleSound;
+window.addEventListener('resize', () => {
+  if (current === 'scr-game' && G) layoutKitchen();
+  if (current === 'scr-nights') sizeCanvas($('#chan'));
+  if (ovChan) sizeCanvas($('#ovChan'));
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && G && !paused && !G.over) {
+    paused = true;
+    showOverlay(`<h2>Paused</h2><div class="small">The stove is off.</div><div class="btns"><button class="btn gold" id="resume">Keep cooking</button></div>`);
+    $('#resume').onclick = () => { hideOverlay(); paused = false; lastT = performance.now(); };
+  }
+});
+
+refreshSound();
+renderTitle();
+show('scr-title');
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.latke = { game: () => G, layout: () => layout };
+</script>
+</body>
+</html>

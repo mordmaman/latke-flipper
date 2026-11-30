@@ -1,0 +1,17 @@
+{
+  "name": "Latke Flipper",
+  "short_name": "Latke Flipper",
+  "description": "Flip the latkes when they turn golden, over the eight nights of Chanukah.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#3a1f12",
+  "theme_color": "#3a1f12",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
